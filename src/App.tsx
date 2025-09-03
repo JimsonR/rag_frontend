@@ -1,10 +1,14 @@
-import React, { useEffect, useRef, useState } from 'react';
+import { FileText, Upload } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
 import { v4 as uuidv4 } from 'uuid';
 import './App.css';
 import ChatInput from './components/ChatInput';
 import ChatMessage from './components/ChatMessage';
+import FileUpload from './components/FileUpload';
 import SearchResults from './components/SearchResults';
 import Sidebar from './components/Sidebar';
+import TypingIndicator from './components/TypingIndicator';
+import UploadManager from './components/UploadManager';
 import ApiService from './services/api';
 import { ChatMessage as ChatMessageType, SearchResponse } from './types/api';
 
@@ -14,15 +18,18 @@ function App() {
   const [sessionId, setSessionId] = useState<string | null>(null);
   const [lastSearchResponse, setLastSearchResponse] = useState<SearchResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [currentView, setCurrentView] = useState<'chat' | 'upload'>('chat');
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
   const scrollToBottom = () => {
-    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+    setTimeout(() => {
+      messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+    }, 100);
   };
 
   useEffect(() => {
     scrollToBottom();
-  }, [messages]);
+  }, [messages, isLoading]); // Also scroll when loading state changes
 
   useEffect(() => {
     // Initialize with a new session
@@ -121,54 +128,89 @@ function App() {
       />
       
       <div className="main-content">
-        <div className="chat-container">
-          <div className="messages-container">
-            {messages.length === 0 && (
-              <div className="welcome-message">
-                <h2>Welcome to RAG Chatbot</h2>
-                <p>Ask me anything about your documents. I'll search through the knowledge base to provide you with relevant information.</p>
-                <div className="example-questions">
-                  <h3>Example questions you can ask:</h3>
-                  <ul>
-                    <li>"What is the main topic of the document?"</li>
-                    <li>"Can you summarize the key points?"</li>
-                    <li>"Tell me about [specific topic]"</li>
-                  </ul>
-                </div>
-              </div>
-            )}
-            
-            {messages.map((message, index) => (
-              <ChatMessage
-                key={index}
-                message={message}
-                isLatest={index === messages.length - 1}
-              />
-            ))}
-            
-            {error && (
-              <div className="error-message">
-                <p>⚠️ {error}</p>
-              </div>
-            )}
-            
-            <div ref={messagesEndRef} />
+        {/* Navigation Header */}
+        <div className="view-navigation">
+          <div className="nav-tabs">
+            <button
+              className={`nav-tab ${currentView === 'chat' ? 'active' : ''}`}
+              onClick={() => setCurrentView('chat')}
+            >
+              <FileText size={16} />
+              Chat
+            </button>
+            <button
+              className={`nav-tab ${currentView === 'upload' ? 'active' : ''}`}
+              onClick={() => setCurrentView('upload')}
+            >
+              <Upload size={16} />
+              Upload & Manage
+            </button>
           </div>
-
-          <ChatInput
-            onSendMessage={handleSendMessage}
-            isLoading={isLoading}
-            disabled={!sessionId}
-          />
         </div>
 
-        {lastSearchResponse && (
-          <div className="results-panel">
-            <SearchResults
-              results={lastSearchResponse.results}
-              searchMethod={lastSearchResponse.search_method}
-              responseTime={lastSearchResponse.response_time_ms}
-            />
+        {/* Chat View */}
+        {currentView === 'chat' && (
+          <div className="chat-view">
+            <div className="chat-container">
+              <div className="messages-container">
+                {messages.length === 0 && (
+                  <div className="welcome-message">
+                    <h2>Welcome to RAG Chatbot</h2>
+                    <p>Ask me anything about your documents. I'll search through the knowledge base to provide you with relevant information.</p>
+                    <div className="example-questions">
+                      <h3>Example questions you can ask:</h3>
+                      <ul>
+                        <li>"What is the main topic of the document?"</li>
+                        <li>"Can you summarize the key points?"</li>
+                        <li>"Tell me about [specific topic]"</li>
+                      </ul>
+                    </div>
+                  </div>
+                )}
+                
+                {messages.map((message, index) => (
+                  <ChatMessage
+                    key={index}
+                    message={message}
+                    isLatest={index === messages.length - 1}
+                  />
+                ))}
+                
+                {isLoading && <TypingIndicator />}
+                
+                {error && (
+                  <div className="error-message">
+                    <p>⚠️ {error}</p>
+                  </div>
+                )}
+                
+                <div ref={messagesEndRef} />
+              </div>
+
+              <ChatInput
+                onSendMessage={handleSendMessage}
+                isLoading={isLoading}
+                disabled={!sessionId}
+              />
+            </div>
+
+            {lastSearchResponse && (
+              <div className="results-panel">
+                <SearchResults
+                  results={lastSearchResponse.results}
+                  searchMethod={lastSearchResponse.search_method}
+                  responseTime={lastSearchResponse.response_time_ms}
+                />
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* Upload View */}
+        {currentView === 'upload' && (
+          <div className="upload-view">
+            <FileUpload />
+            <UploadManager />
           </div>
         )}
       </div>

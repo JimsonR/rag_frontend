@@ -1,18 +1,37 @@
 import axios from 'axios';
 import {
-    ChatHistoryResponse,
-    HealthResponse,
-    SearchRequest,
-    SearchResponse,
-    SessionInfo
+  AWSHealthResponse,
+  ChatHistoryResponse,
+  HealthResponse,
+  LambdaResponse,
+  ProcessingStatus,
+  SearchRequest,
+  SearchResponse,
+  SessionInfo,
+  UploadInfo,
+  UploadResponse
 } from '../types/api';
+
+// Use relative URLs - works with:
+// - Development: package.json proxy to localhost:8000
+// - Production: nginx proxy to backend container
+const API_BASE_URL = '/api';
 
 // Configure axios instance
 const api = axios.create({
-  baseURL: process.env.REACT_APP_API_URL || 'http://localhost:8000',
-  timeout: 30000,
+  baseURL: API_BASE_URL,
+  timeout: 30000, // Default timeout for regular API calls
   headers: {
     'Content-Type': 'application/json',
+  },
+});
+
+// Configure axios instance for upload operations (longer timeout)
+const uploadApi = axios.create({
+  baseURL: API_BASE_URL,
+  timeout: 420000, // 7 minutes timeout for upload/processing operations
+  headers: {
+    'Content-Type': 'multipart/form-data',
   },
 });
 
@@ -34,6 +53,31 @@ api.interceptors.response.use(
   },
   (error) => {
     console.error('API Error:', error.response?.data || error.message);
+    return Promise.reject(error);
+  }
+);
+
+// Request interceptor for upload API
+uploadApi.interceptors.request.use(
+  (config) => {
+    console.log(`Making ${config.method?.toUpperCase()} upload request to ${config.url}`);
+    if (config.data instanceof FormData) {
+      console.log('Upload request with FormData');
+    }
+    return config;
+  },
+  (error) => {
+    return Promise.reject(error);
+  }
+);
+
+// Response interceptor for upload API
+uploadApi.interceptors.response.use(
+  (response) => {
+    return response;
+  },
+  (error) => {
+    console.error('Upload API Error:', error.response?.data || error.message);
     return Promise.reject(error);
   }
 );
@@ -137,6 +181,123 @@ export class ApiService {
         throw new Error(error.response.data.detail);
       }
       throw new Error('Failed to calculate similarity');
+    }
+  }
+
+  // Upload API Methods
+
+  /**
+   * Upload PDF file to S3 and trigger Lambda processing
+   */
+  static async uploadPDF(file: File, processImmediately: boolean = true): Promise<UploadResponse> {
+    try {
+      const formData = new FormData();
+      formData.append('file', file);
+      
+      const response = await uploadApi.post<UploadResponse>('/upload', formData, {
+        params: {
+          process_immediately: processImmediately
+        }
+      });
+      return response.data;
+    } catch (error: any) {
+      if (error.response?.data?.detail) {
+        throw new Error(error.response.data.detail);
+      }
+      throw new Error('Failed to upload file');
+    }
+  }
+
+  /**
+   * Get processing status for an upload
+   */
+  static async getProcessingStatus(requestId: string): Promise<ProcessingStatus> {
+    try {
+      const response = await api.get<ProcessingStatus>(`/status/${requestId}`);
+      return response.data;
+    } catch (error: any) {
+      if (error.response?.data?.detail) {
+        throw new Error(error.response.data.detail);
+      }
+      throw new Error('Failed to get processing status');
+    }
+  }
+
+  /**
+   * Trigger Lambda processing manually
+   */
+  static async triggerLambdaProcessing(requestId: string): Promise<LambdaResponse> {
+    try {
+      const response = await uploadApi.post<LambdaResponse>(`/trigger-lambda/${requestId}`);
+      return response.data;
+    } catch (error: any) {
+      if (error.response?.data?.detail) {
+        throw new Error(error.response.data.detail);
+      }
+      throw new Error('Failed to trigger Lambda processing');
+    }
+  }
+
+  /**
+   * List recent uploads
+   */
+  static async listRecentUploads(limit: number = 20): Promise<{ total_uploads: number; uploads: UploadInfo[] }> {
+    try {
+      const response = await api.get('/uploads', {
+        params: { limit }
+      });
+      return response.data;
+    } catch (error: any) {
+      if (error.response?.data?.detail) {
+        throw new Error(error.response.data.detail);
+      }
+      throw new Error('Failed to list uploads');
+    }
+  }
+
+  /**
+   * Get AWS health status
+   */
+  static async awsHealthCheck(): Promise<AWSHealthResponse> {
+    try {
+      const response = await api.get<AWSHealthResponse>('/aws-health');
+      return response.data;
+    } catch (error: any) {
+      throw new Error('AWS health check failed');
+    }
+  }
+
+  /**
+   * Get Lambda execution logs
+   */
+  static async getLambdaLogs(executionId: string, lines: number = 50): Promise<any> {
+    try {
+      const response = await api.get(`/lambda-logs/${executionId}`, {
+        params: { lines }
+      });
+      return response.data;
+    } catch (error: any) {
+      if (error.response?.data?.detail) {
+        throw new Error(error.response.data.detail);
+      }
+      throw new Error('Failed to get Lambda logs');
+    }
+  }
+
+  /**
+   * List S3 files
+   */
+  static async listS3Files(prefix: string = 'uploads/', limit: number = 20): Promise<any> {
+    try {
+      const response = await api.get('/s3-files', {
+        params: { prefix, limit }
+      });
+      return response.data;
+    } catch (error: any) {
+      if (error.response?.data?.detail) {
+        throw new Error(error.response.data.detail);
+      }
+      throw new Error('Failed to list S3 files');
     }
   }
 }

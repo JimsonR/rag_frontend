@@ -1,0 +1,141 @@
+/* Typing Indicator Styles */
+.typing-indicator-container {
+  opacity: 0;
+  animation: fadeInTyping 0.3s ease-in forwards;
+}
+
+@keyframes fadeInTyping {
+  to {
+    opacity: 1;
+  }
+}
+
+.typing-indicator {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 0;
+}
+
+.typing-text {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-style: italic;
+  color: #6b7280;
+}
+
+.typing-dots {
+  display: flex;
+  gap: 2px;
+}
+
+.typing-dots .dot {
+  width: 4px;
+  height: 4px;
+  background-color: #6b7280;
+  border-radius: 50%;
+  animation: typingDot 1.4s infinite ease-in-out;
+}
+
+.typing-dots .dot:nth-child(1) {
+  animation-delay: 0s;
+}
+
+.typing-dots .dot:nth-child(2) {
+  animation-delay: 0.2s;
+}
+
+.typing-dots .dot:nth-child(3) {
+  animation-delay: 0.4s;
+}
+
+@keyframes typingDot {
+  0%, 60%, 100% {
+    transform: scale(1);
+    opacity: 0.5;
+  }
+  30% {
+    transform: scale(1.2);
+    opacity: 1;
+  }
+}
+
+/* Thinking Animation */
+.thinking-animation {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+}
+
+.pulse-circle {
+  width: 8px;
+  height: 8px;
+  background: linear-gradient(45deg, #3b82f6, #8b5cf6);
+  border-radius: 50%;
+  animation: thinkingPulse 1.5s infinite ease-in-out;
+}
+
+.pulse-circle:nth-child(1) {
+  animation-delay: 0s;
+}
+
+.pulse-circle:nth-child(2) {
+  animation-delay: 0.3s;
+}
+
+.pulse-circle:nth-child(3) {
+  animation-delay: 0.6s;
+}
+
+@keyframes thinkingPulse {
+  0%, 100% {
+    transform: scale(0.8);
+    opacity: 0.5;
+  }
+  50% {
+    transform: scale(1.2);
+    opacity: 1;
+  }
+}
+
+/* Enhanced thinking indicator for longer waits */
+.typing-indicator-container.enhanced .thinking-animation {
+  position: relative;
+}
+
+.typing-indicator-container.enhanced .thinking-animation::before {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 30px;
+  height: 30px;
+  border: 2px solid transparent;
+  border-top: 2px solid #3b82f6;
+  border-radius: 50%;
+  animation: spin 1s linear infinite;
+  opacity: 0.3;
+}
+
+@keyframes spin {
+  0% { transform: translate(-50%, -50%) rotate(0deg); }
+  100% { transform: translate(-50%, -50%) rotate(360deg); }
+}
+
+/* Responsive adjustments */
+@media (max-width: 768px) {
+  .typing-indicator {
+    gap: 8px;
+  }
+  
+  .typing-text {
+    font-size: 14px;
+  }
+  
+  .pulse-circle {
+    width: 6px;
+    height: 6px;
+  }
+}
