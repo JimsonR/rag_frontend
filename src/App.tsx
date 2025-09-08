@@ -1,4 +1,4 @@
-import { FileText, Upload } from 'lucide-react';
+import { FileText, Upload, CheckCircle } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { v4 as uuidv4 } from 'uuid';
 import './App.css';
@@ -9,6 +9,7 @@ import SearchResults from './components/SearchResults';
 import Sidebar from './components/Sidebar';
 import TypingIndicator from './components/TypingIndicator';
 import UploadManager from './components/UploadManager';
+import ValidationPanel from './components/ValidationPanel';
 import ApiService from './services/api';
 import { ChatMessage as ChatMessageType, SearchResponse } from './types/api';
 
@@ -18,7 +19,7 @@ function App() {
   const [sessionId, setSessionId] = useState<string | null>(null);
   const [lastSearchResponse, setLastSearchResponse] = useState<SearchResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [currentView, setCurrentView] = useState<'chat' | 'upload'>('chat');
+  const [currentView, setCurrentView] = useState<'chat' | 'upload' | 'validation'>('chat');
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
   const scrollToBottom = () => {
@@ -145,6 +146,13 @@ function App() {
               <Upload size={16} />
               Upload & Manage
             </button>
+            <button
+              className={`nav-tab ${currentView === 'validation' ? 'active' : ''}`}
+              onClick={() => setCurrentView('validation')}
+            >
+              <CheckCircle size={16} />
+              Validation
+            </button>
           </div>
         </div>
 
@@ -211,6 +219,19 @@ function App() {
           <div className="upload-view">
             <FileUpload />
             <UploadManager />
+          </div>
+        )}
+
+        {/* Validation View */}
+        {currentView === 'validation' && (
+          <div className="validation-view">
+            <ValidationPanel 
+              query={messages.length > 0 ? messages[messages.length - 2]?.content || '' : ''}
+              response={messages.length > 0 ? messages[messages.length - 1]?.content || '' : ''}
+              onValidationComplete={(result) => {
+                console.log('Validation completed:', result);
+              }}
+            />
           </div>
         )}
       </div>

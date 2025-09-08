@@ -1,15 +1,20 @@
 import axios from 'axios';
 import {
-  AWSHealthResponse,
-  ChatHistoryResponse,
-  HealthResponse,
-  LambdaResponse,
-  ProcessingStatus,
-  SearchRequest,
-  SearchResponse,
-  SessionInfo,
-  UploadInfo,
-  UploadResponse
+    AWSHealthResponse,
+    ChatHistoryResponse,
+    FeedbackRequest,
+    FeedbackResponse,
+    HealthResponse,
+    LambdaResponse,
+    ProcessingStatus,
+    SearchRequest,
+    SearchResponse,
+    SessionInfo,
+    UploadInfo,
+    UploadResponse,
+    ValidationRequest,
+    ValidationResponse,
+    ValidationStats
 } from '../types/api';
 
 // Use relative URLs - works with:
@@ -298,6 +303,51 @@ export class ApiService {
         throw new Error(error.response.data.detail);
       }
       throw new Error('Failed to list S3 files');
+    }
+  }
+
+  /**
+   * Validate query and response
+   */
+  static async validateResponse(validationData: ValidationRequest): Promise<ValidationResponse> {
+    try {
+      const response = await api.post<ValidationResponse>('/validate', validationData);
+      return response.data;
+    } catch (error: any) {
+      if (error.response?.data?.detail) {
+        throw new Error(error.response.data.detail);
+      }
+      throw new Error('Failed to validate response');
+    }
+  }
+
+  /**
+   * Submit feedback for validation
+   */
+  static async submitFeedback(feedbackData: FeedbackRequest): Promise<FeedbackResponse> {
+    try {
+      const response = await api.post<FeedbackResponse>('/feedback', feedbackData);
+      return response.data;
+    } catch (error: any) {
+      if (error.response?.data?.detail) {
+        throw new Error(error.response.data.detail);
+      }
+      throw new Error('Failed to submit feedback');
+    }
+  }
+
+  /**
+   * Get validation statistics
+   */
+  static async getValidationStats(): Promise<ValidationStats> {
+    try {
+      const response = await api.get<ValidationStats>('/validation-stats');
+      return response.data;
+    } catch (error: any) {
+      if (error.response?.data?.detail) {
+        throw new Error(error.response.data.detail);
+      }
+      throw new Error('Failed to get validation statistics');
     }
   }
 }

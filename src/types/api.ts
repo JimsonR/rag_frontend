@@ -100,3 +100,89 @@ export interface UploadInfo {
   upload_time: string;
   has_results: boolean;
 }
+
+// Validation API Types
+export interface ValidationRequest {
+  query: string;
+  response: string;
+  context?: string;
+  feedback_type?: 'helpful' | 'not_helpful' | 'inaccurate' | 'incomplete';
+}
+
+export interface GroundingDetails {
+  is_grounded: boolean;
+  confidence: number;
+  grounding_ratio: number;
+  overlapping_terms: number;
+  total_response_terms: number;
+  method: string;
+}
+
+export interface FactualConsistency {
+  is_consistent: boolean;
+  confidence: number;
+  explanation: string;
+  method: string;
+}
+
+export interface RetrievalQuality {
+  retrieval_quality: number;
+  coverage: number;
+  relevance_scores: number[];
+  simple_relevance_scores: number[];
+  num_documents: number;
+  method: string;
+}
+
+export interface OverallQuality {
+  score: number;
+  is_high_quality: boolean;
+  recommendation: string;
+  method: string;
+}
+
+export interface ValidationDetails {
+  query: string;
+  response_length: number;
+  num_source_documents: number;
+  timestamp: string;
+  validation_method: string;
+  grounding: GroundingDetails;
+  factual_consistency: FactualConsistency;
+  retrieval_quality: RetrievalQuality;
+  overall_quality: OverallQuality;
+}
+
+export interface ValidationResponse {
+  validation_id: string;
+  query: string;
+  is_valid: boolean;
+  quality_score: number;
+  validation_details: ValidationDetails;
+  timestamp: string;
+  status?: string;
+  score?: number;
+  feedback?: string;
+  suggestions?: string[];
+}
+
+export interface FeedbackRequest {
+  validation_id: string;
+  user_feedback: string;
+  rating: number; // 1-5 scale
+  additional_notes?: string;
+}
+
+export interface FeedbackResponse {
+  feedback_id: string;
+  status: string;
+  message: string;
+  timestamp: string;
+}
+
+export interface ValidationStats {
+  total_validations: number;
+  average_score: number;
+  feedback_count: number;
+  recent_validations: ValidationResponse[];
+}

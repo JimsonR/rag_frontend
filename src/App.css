@@ -299,6 +299,17 @@ body {
   background-color: #f8f9fa;
 }
 
+/* Validation View */
+.validation-view {
+  flex: 1;
+  overflow-y: auto;
+  padding: 20px;
+  background-color: #f8f9fa;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+}
+
 /* Chat View Layout */
 .chat-view {
   flex: 1;
